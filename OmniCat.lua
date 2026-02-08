@@ -99,6 +99,7 @@ local rotating, rotSpeed, pulsing, curAngle = false, 5, false, 0
 local showMyName, myNameSize = false, 14
 local fpsEspOn, normalEspOn, rgbEspOn, teamEspOn, healthBarOn, tracerEspOn, detailNameOn = false, false, false, false, false, false, false
 local normalEspColor, xrayOn, instantInteractOn, fullBrightOn = Color3.fromRGB(255,255,255), false, false, false
+local randomTpOn, randomTpSpeed = false, 1.0
 
 local QuickTPGui = Instance.new("ScreenGui", SafeParent); QuickTPGui.Name = "QuickTPGui"; QuickTPGui.Enabled = false
 local QuickFrame = Instance.new("Frame", QuickTPGui); QuickFrame.Size = UDim2.fromOffset(180, 50); QuickFrame.Position = UDim2.new(0.5, -90, 0.85, 0); QuickFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30); QuickFrame.BackgroundTransparency = 0.3; Instance.new("UICorner", QuickFrame)
@@ -157,10 +158,10 @@ local Window = OrionLib:MakeWindow({Name = "OmniCat", HidePremium = true, SaveCo
 
 local PlayerTab = Window:MakeTab({Name="Player", Icon="rbxassetid://4483345998"})
 PlayerTab:AddSection({Name = "Movement"})
-PlayerTab:AddToggle({Name="Speed v1", Callback=function(v) speedOn = v end})
-PlayerTab:AddToggle({Name="Speed v2 (Physics)", Callback=function(v) physicsSpeedOn = v end})
+PlayerTab:AddToggle({Name="Speed v1", Callback=function(v) speedOn = v if not v and Humanoid then Humanoid.WalkSpeed = 16 end end})
+PlayerTab:AddToggle({Name="Speed v2 (Physics)", Callback=function(v) physicsSpeedOn = v if not v and Humanoid then Humanoid.WalkSpeed = 16 end end})
 PlayerTab:AddSlider({Name="Speed Adjust", Min=16, Max=500, Default=16, Callback=function(v) speedVal = v end})
-PlayerTab:AddToggle({Name="Enable Jump", Callback=function(v) jumpOn = v if not v and Humanoid then Humanoid.UseJumpPower = false end end})
+PlayerTab:AddToggle({Name="Enable Jump", Callback=function(v) jumpOn = v if not v and Humanoid then Humanoid.UseJumpPower = false; Humanoid.JumpPower = 50 end end})
 PlayerTab:AddSlider({Name="Jump Adjust", Min=0, Max=1000, Default=50, Callback=function(v) jumpVal = v end})
 PlayerTab:AddToggle({Name="Infinite Jump", Callback=function(v) infJump = v end})
 PlayerTab:AddToggle({Name="Auto Jump", Callback=function(v) autoJump = v end}) 
@@ -186,6 +187,29 @@ TPTab:AddToggle({Name="Follow/Orbit", Callback=function(v) follow = v end})
 TPTab:AddDropdown({Name="Mode", Options={"Orbit","Front","Back","Left","Right","Above"}, Default="Orbit", Callback=function(v) dir = v end})
 TPTab:AddSlider({Name="Distance", Min=0, Max=100, Default=10, Callback=function(v) followDist = v end})
 TPTab:AddSlider({Name="Orbit Speed", Min=1, Max=300, Default=50, Callback=function(v) orbSpeed = v end})
+TPTab:AddSection({Name = "Random TP"})
+TPTab:AddToggle({Name="Random Player TP", Callback=function(v) 
+    randomTpOn = v 
+    if v then
+        task.spawn(function()
+            while randomTpOn do
+                local plrs = Players:GetPlayers()
+                local otherPlrs = {}
+                for _, p in pairs(plrs) do
+                    if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        table.insert(otherPlrs, p)
+                    end
+                end
+                if #otherPlrs > 0 and HRP then
+                    local target = otherPlrs[math.random(1, #otherPlrs)]
+                    HRP.CFrame = target.Character.HumanoidRootPart.CFrame
+                end
+                task.wait(randomTpSpeed)
+            end
+        end)
+    end
+end})
+TPTab:AddSlider({Name="TP Speed (Interval)", Min=0, Max=10, Default=1, Increment = 0.1, Callback=function(v) randomTpSpeed = v end})
 TPTab:AddSection({Name = "Position Memory"})
 for i=1,3 do
     TPTab:AddButton({Name="Save Pos "..i, Callback=function() if HRP then savedPos[i] = HRP.CFrame end end})
@@ -218,17 +242,17 @@ AimTab:AddToggle({Name="Pulsing", Callback=function(v) pulsing = v end})
 AimTab:AddToggle({Name="RGB Sync", Callback=function(v) retRgb = v end})
 AimTab:AddColorpicker({Name="Color", Default=Color3.new(0,1,0), Callback=function(v) retColor = v end})
 AimTab:AddSection({Name = "Nametag"})
-AimTab:AddToggle({Name="Show My Name", Callback=function(v) showMyName = v end})
+AimTab:AddToggle({Name="Show My Name", Callback=function(v) showMyName = v; if not v then MyNameTag.Visible = false end end})
 AimTab:AddSlider({Name="Font Size", Min=10, Max=50, Default=14, Callback=function(v) myNameSize = v end})
 
 local ESPTab = Window:MakeTab({Name="ESP", Icon="rbxassetid://4483345998"})
-ESPTab:AddToggle({Name="Highlight ESP", Callback=function(v) normalEspOn = v end})
+ESPTab:AddToggle({Name="Highlight ESP", Callback=function(v) normalEspOn = v if not v then for _, p in ipairs(Players:GetPlayers()) do if p.Character then local hl = p.Character:FindFirstChild("K_HL") if hl then hl:Destroy() end end end end end})
 ESPTab:AddToggle({Name="Team Check", Callback=function(v) teamEspOn = v end})
 ESPTab:AddToggle({Name="FPS ESP", Callback=function(v) fpsEspOn = v end})
 ESPTab:AddToggle({Name="RGB ESP", Callback=function(v) rgbEspOn = v end})
-ESPTab:AddToggle({Name="Tracer ESP", Callback=function(v) tracerEspOn = v end})
-ESPTab:AddToggle({Name="Detailed Names", Callback=function(v) detailNameOn = v end})
-ESPTab:AddToggle({Name="Health Bar", Callback=function(v) healthBarOn = v end})
+ESPTab:AddToggle({Name="Tracer ESP", Callback=function(v) tracerEspOn = v if not v then for _, d in pairs(DrawingCache) do d.Tracer.Visible = false end end end})
+ESPTab:AddToggle({Name="Detailed Names", Callback=function(v) detailNameOn = v if not v then for _, d in pairs(DrawingCache) do d.Name.Visible = false end end end})
+ESPTab:AddToggle({Name="Health Bar", Callback=function(v) healthBarOn = v if not v then for _, p in ipairs(Players:GetPlayers()) do if p.Character then local bb = p.Character:FindFirstChild("K_HealthBar") if bb then bb:Destroy() end end end end end})
 ESPTab:AddToggle({Name="X-ray", Callback=function(v) toggleXray(v) end})
 ESPTab:AddColorpicker({Name="ESP Color", Default=Color3.fromRGB(255,255,255), Callback=function(v) normalEspColor = v end})
 
@@ -252,7 +276,7 @@ end})
 
 local UtilityTab = Window:MakeTab({Name="Utility", Icon="rbxassetid://4483345998"})
 UtilityTab:AddToggle({Name="RTA Timer", Callback=function(v) RTGui.Enabled = v end})
-UtilityTab:AddToggle({Name="Instant Interact", Callback=function(v) instantInteractOn = v if v then for _, p in ipairs(game:GetDescendants()) do if p:IsA("ProximityPrompt") then p.HoldDuration = 0 end end end end})
+UtilityTab:AddToggle({Name="Instant Interact", Callback=function(v) instantInteractOn = v if v then for _, p in ipairs(game:GetDescendants()) do if p:IsA("ProximityPrompt") then p.HoldDuration = 0 end end else for _, p in ipairs(game:GetDescendants()) do if p:IsA("ProximityPrompt") then p.HoldDuration = p:GetAttribute("OriginalHold") or 1 end end end end})
 UtilityTab:AddToggle({Name="Full Bright", Callback=function(v) fullBrightOn = v if not v then Lighting.Brightness = 1; Lighting.ClockTime = 12; Lighting.FogEnd = 10000; Lighting.GlobalShadows = true; Lighting.OutdoorAmbient = Color3.fromRGB(127, 127, 127) end end})
 UtilityTab:AddSection({Name = "Orientation"})
 UtilityTab:AddDropdown({
@@ -368,7 +392,7 @@ RunService.RenderStepped:Connect(function()
     if aimbotOn or aimbotV2On or aimbotV3On then local target, minD = nil, math.huge; for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Humanoid") and p.Character.Humanoid.Health > 0 then if aimIgnoreTeam and p.Team == LocalPlayer.Team then continue end; local pt = (aimTargetPart == "Head" and p.Character:FindFirstChild("Head")) or p.Character:FindFirstChild("HumanoidRootPart"); if pt then local sP, onS = Camera:WorldToViewportPoint(pt.Position); local fD = (Vector2.new(sP.X, sP.Y) - center).Magnitude; local worldDist = (HRP.Position - pt.Position).Magnitude; if aimbotV3On then if worldDist < minD and isTargetVisible(pt, p.Character) then minD = worldDist; target = pt end else if onS and fD <= fovRadius and worldDist < minD then if not aimbotV2On or isTargetVisible(pt, p.Character) then minD = worldDist; target = pt end end end end end end if target then Camera.CFrame = Camera.CFrame:Lerp(CFrame.lookAt(Camera.CFrame.Position, target.Position), aimSensitivity) end end
 end)
 
-game.DescendantAdded:Connect(function(p) if instantInteractOn and p:IsA("ProximityPrompt") then p.HoldDuration = 0 end end)
+game.DescendantAdded:Connect(function(p) if instantInteractOn and p:IsA("ProximityPrompt") then p:SetAttribute("OriginalHold", p.HoldDuration); p.HoldDuration = 0 end end)
 Players.PlayerRemoving:Connect(function(plr) if DrawingCache[plr] then DrawingCache[plr].Tracer:Remove(); DrawingCache[plr].Name:Remove(); DrawingCache[plr] = nil end end)
 RunService.Heartbeat:Connect(function() if physicsSpeedOn and Humanoid and HRP then Humanoid.WalkSpeed = speedVal; if Humanoid.MoveDirection.Magnitude > 0 then HRP.CFrame = HRP.CFrame + (Humanoid.MoveDirection * ((speedVal-16)/55)) end end if RTATimer.Running then local now = os.clock(); RTATimer.Time = RTATimer.Time + (now - RTATimer.LastUpdate); RTATimer.LastUpdate = now; local minutes = math.floor(RTATimer.Time / 60); local seconds = math.floor(RTATimer.Time % 60); local cents = math.floor((RTATimer.Time * 100) % 100); TimeLabel.Text = string.format("%02d:%02d.%02d", minutes, seconds, cents) end end)
 task.spawn(function() while task.wait(3) do local p = {}; for _, plr in pairs(Players:GetPlayers()) do if plr ~= LocalPlayer then table.insert(p, plr.DisplayName .. " (@" .. plr.Name .. ")") end end pcall(function() targetDropdown:Refresh(p, true); trollTargetSelect:Refresh(p, true) end) end end)
