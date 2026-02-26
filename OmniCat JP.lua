@@ -115,17 +115,29 @@ local MyNameTag = Drawing.new("Text"); MyNameTag.Center = true; MyNameTag.Outlin
 local function createLine() local l = Drawing.new("Line"); l.Transparency = 1; l.Visible = false; return l end
 local Lines = {createLine(), createLine(), createLine(), createLine()}
 local DrawingCache = {}
+
 local function getDrawingObjects(plr)
-    if not DrawingCache[plr] then DrawingCache[plr] = {Tracer = Drawing.new("Line"), Name = Drawing.new("Text")}
-        local d = DrawingCache[plr]; d.Tracer.Thickness = 1.5; d.Tracer.Transparency = 0.8; d.Name.Size = 16; d.Name.Center = true; d.Name.Outline = true
-    end return DrawingCache[plr]
+    if not DrawingCache[plr] then 
+        DrawingCache[plr] = {Tracer = Drawing.new("Line"), Name = Drawing.new("Text")}
+        local d = DrawingCache[plr]
+        d.Tracer.Thickness = 1.5
+        d.Tracer.Transparency = 0.8
+        d.Name.Size = 16
+        d.Name.Center = true
+        d.Name.Outline = true
+    end 
+    return DrawingCache[plr]
 end
 
 local function updateCamera()
     if spectateOn and targetUser ~= "" then
         local t = Players:FindFirstChild(targetUser)
-        if t and t.Character and t.Character:FindFirstChild("Humanoid") then Camera.CameraSubject = t.Character.Humanoid; Camera.CameraType = Enum.CameraType.Custom end
-    else if Humanoid then Camera.CameraSubject = Humanoid; Camera.CameraType = Enum.CameraType.Custom end end
+        if t and t.Character and t.Character:FindFirstChild("Humanoid") then 
+            Camera.CameraSubject = t.Character.Humanoid; Camera.CameraType = Enum.CameraType.Custom 
+        end
+    elseif Humanoid then 
+        Camera.CameraSubject = Humanoid; Camera.CameraType = Enum.CameraType.Custom 
+    end
 end
 
 local function isVisibleLegacy(targetPart, targetCharacter)
@@ -149,7 +161,9 @@ local function toggleXray(state)
             if xrayOn then
                 if not obj:FindFirstChild("OriginalTransparency") then local val = Instance.new("NumberValue", obj); val.Name = "OriginalTransparency"; val.Value = obj.Transparency end
                 obj.Transparency = 0.5
-            else if obj:FindFirstChild("OriginalTransparency") then obj.Transparency = obj.OriginalTransparency.Value end end
+            elseif obj:FindFirstChild("OriginalTransparency") then 
+                obj.Transparency = obj.OriginalTransparency.Value 
+            end
         end
     end
 end
@@ -276,7 +290,7 @@ end})
 
 local UtilityTab = Window:MakeTab({Name="ユーティリティ", Icon="rbxassetid://4483345998"})
 UtilityTab:AddToggle({Name="RTAタイマー", Callback=function(v) RTGui.Enabled = v end})
-UtilityTab:AddToggle({Name="即時インタラクト", Callback=function(v) instantInteractOn = v if v then for _, p in ipairs(game:GetDescendants()) do if p:IsA("ProximityPrompt") then p.HoldDuration = 0 end end else for _, p in ipairs(game:GetDescendants()) do if p:IsA("ProximityPrompt") then p.HoldDuration = p:GetAttribute("OriginalHold") or 1 end end end end})
+UtilityTab:AddToggle({Name="即時インタラクト", Callback=function(v) instantInteractOn = v if v then for _, p in ipairs(workspace:GetDescendants()) do if p:IsA("ProximityPrompt") then p.HoldDuration = 0 end end else for _, p in ipairs(workspace:GetDescendants()) do if p:IsA("ProximityPrompt") then p.HoldDuration = p:GetAttribute("OriginalHold") or 1 end end end end})
 UtilityTab:AddToggle({Name="フルブライト", Callback=function(v) fullBrightOn = v if not v then Lighting.Brightness = 1; Lighting.ClockTime = 12; Lighting.FogEnd = 10000; Lighting.GlobalShadows = true; Lighting.OutdoorAmbient = Color3.fromRGB(127, 127, 127) end end})
 UtilityTab:AddSection({Name = "画面の向き"})
 UtilityTab:AddDropdown({
@@ -386,13 +400,132 @@ RunService.RenderStepped:Connect(function()
     else UIS.MouseBehavior = Enum.MouseBehavior.Default; if Humanoid then Humanoid.CameraOffset = Humanoid.CameraOffset:Lerp(Vector3.new(0,0,0), 0.1) end end
 
     local anyEspEnabled = (fpsEspOn or normalEspOn or rgbEspOn or teamEspOn)
-    for _, plr in ipairs(Players:GetPlayers()) do if plr ~= LocalPlayer then local draw = getDrawingObjects(plr) local character = plr.Character local root = character and character:FindFirstChild("HumanoidRootPart") local hum = character and character:FindFirstChild("Humanoid") local finalEspColor = normalEspColor if teamEspOn then if not plr.Team then finalEspColor = Color3.fromRGB(255, 255, 0) elseif plr.Team == LocalPlayer.Team then finalEspColor = Color3.fromRGB(0, 0, 255) else finalEspColor = Color3.fromRGB(255, 0, 0) end elseif rgbEspOn then finalEspColor = curRGB end if character and root and hum and hum.Health > 0 then if anyEspEnabled then local hl = character:FindFirstChild("K_HL") if not hl then hl = Instance.new("Highlight"); hl.Name = "K_HL"; hl.Parent = character end hl.Adornee = character; hl.Enabled = true; hl.FillTransparency = 1; hl.OutlineTransparency = 0; local hlColor = finalEspColor if fpsEspOn then hlColor = isVisibleLegacy(root, character) and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0) end hl.OutlineColor = hlColor else local hl = character:FindFirstChild("K_HL") if hl then hl:Destroy() end end local bb = character:FindFirstChild("K_HealthBar") if healthBarOn then local head = character:FindFirstChild("Head") if head then if not bb then bb = Instance.new("BillboardGui"); bb.Name = "K_HealthBar"; bb.Size = UDim2.new(4,0,0.5,0); bb.AlwaysOnTop = true; bb.ExtentsOffset = Vector3.new(0,3,0); bb.Adornee = head; local bk = Instance.new("Frame", bb); bk.Name = "Back"; bk.Size = UDim2.new(1,0,1,0); bk.BackgroundColor3 = Color3.new(0,0,0); local br = Instance.new("Frame", bk); br.Name = "Bar"; br.Size = UDim2.new(1,0,1,0); br.BorderSizePixel = 0; bb.Parent = character end bb.Enabled = true; local hpP = math.clamp(hum.Health/hum.MaxHealth, 0, 1); bb.Back.Bar.Size = UDim2.new(hpP, 0, 1, 0); bb.Back.Bar.BackgroundColor3 = Color3.fromHSV(hpP*0.3, 1, 1) end else if bb then bb.Enabled = false end end local vector, onScreen = Camera:WorldToViewportPoint(root.Position) if onScreen then if tracerEspOn then draw.Tracer.Visible = true; draw.Tracer.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y); draw.Tracer.To = Vector2.new(vector.X, vector.Y); draw.Tracer.Color = finalEspColor else draw.Tracer.Visible = false end if detailNameOn then draw.Name.Visible = true; draw.Name.Position = Vector2.new(vector.X, vector.Y - 25); draw.Name.Text = plr.DisplayName; draw.Name.Color = finalEspColor else draw.Name.Visible = false end else draw.Tracer.Visible = false; draw.Name.Visible = false end else draw.Tracer.Visible = false; draw.Name.Visible = false; local hl = character and character:FindFirstChild("K_HL") if hl then hl:Destroy() end end end end
+    for _, plr in ipairs(Players:GetPlayers()) do 
+        if plr ~= LocalPlayer then 
+            local draw = getDrawingObjects(plr) 
+            local character = plr.Character 
+            local root = character and character:FindFirstChild("HumanoidRootPart") 
+            local hum = character and character:FindFirstChild("Humanoid") 
+            local finalEspColor = normalEspColor 
+            if teamEspOn then 
+                if not plr.Team then finalEspColor = Color3.fromRGB(255, 255, 0) 
+                elseif plr.Team == LocalPlayer.Team then finalEspColor = Color3.fromRGB(0, 0, 255) 
+                else finalEspColor = Color3.fromRGB(255, 0, 0) end 
+            elseif rgbEspOn then finalEspColor = curRGB end 
+            
+            if character and root and hum and hum.Health > 0 then 
+                if anyEspEnabled then 
+                    local hl = character:FindFirstChild("K_HL") 
+                    if not hl then 
+                        hl = Instance.new("Highlight")
+                        hl.Name = "K_HL"
+                        hl.Parent = character 
+                    end 
+                    hl.Adornee = character
+                    hl.Enabled = true
+                    hl.FillTransparency = 1
+                    hl.OutlineTransparency = 0
+                    local hlColor = finalEspColor 
+                    if fpsEspOn then hlColor = isVisibleLegacy(root, character) and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0) end 
+                    hl.OutlineColor = hlColor 
+                else 
+                    local hl = character:FindFirstChild("K_HL") 
+                    if hl then hl:Destroy() end 
+                end 
+                
+                local bb = character:FindFirstChild("K_HealthBar") 
+                if healthBarOn then 
+                    local head = character:FindFirstChild("Head") 
+                    if head then 
+                        if not bb then 
+                            bb = Instance.new("BillboardGui")
+                            bb.Name = "K_HealthBar"
+                            bb.Size = UDim2.new(4,0,0.5,0)
+                            bb.AlwaysOnTop = true
+                            bb.ExtentsOffset = Vector3.new(0,3,0)
+                            bb.Adornee = head
+                            local bk = Instance.new("Frame", bb)
+                            bk.Name = "Back"
+                            bk.Size = UDim2.new(1,0,1,0)
+                            bk.BackgroundColor3 = Color3.new(0,0,0)
+                            local br = Instance.new("Frame", bk)
+                            br.Name = "Bar"
+                            br.Size = UDim2.new(1,0,1,0)
+                            br.BorderSizePixel = 0
+                            bb.Parent = character 
+                        end 
+                        bb.Enabled = true
+                        local hpP = math.clamp(hum.Health/hum.MaxHealth, 0, 1)
+                        bb.Back.Bar.Size = UDim2.new(hpP, 0, 1, 0)
+                        bb.Back.Bar.BackgroundColor3 = Color3.fromHSV(hpP*0.3, 1, 1) 
+                    end 
+                else 
+                    if bb then bb.Enabled = false end 
+                end 
+                
+                local vector, onScreen = Camera:WorldToViewportPoint(root.Position) 
+                if onScreen then 
+                    if tracerEspOn then 
+                        draw.Tracer.Visible = true
+                        draw.Tracer.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y)
+                        draw.Tracer.To = Vector2.new(vector.X, vector.Y)
+                        draw.Tracer.Color = finalEspColor 
+                    else 
+                        draw.Tracer.Visible = false 
+                    end 
+                    if detailNameOn then 
+                        draw.Name.Visible = true
+                        draw.Name.Position = Vector2.new(vector.X, vector.Y - 25)
+                        draw.Name.Text = plr.DisplayName
+                        draw.Name.Color = finalEspColor 
+                    else 
+                        draw.Name.Visible = false 
+                    end 
+                else 
+                    draw.Tracer.Visible = false; draw.Name.Visible = false 
+                end 
+            else 
+                draw.Tracer.Visible = false; draw.Name.Visible = false
+                local hl = character and character:FindFirstChild("K_HL") 
+                if hl then hl:Destroy() end 
+            end 
+        end 
+    end
+    
     if Humanoid and HRP then if spinOn then HRP.CFrame = HRP.CFrame * CFrame.Angles(0, math.rad(spinSpeed), 0) end if speedOn and not physicsSpeedOn then Humanoid.WalkSpeed = speedVal end if jumpOn then Humanoid.UseJumpPower = true; Humanoid.JumpPower = jumpVal end if autoJump and Humanoid:GetState() ~= Enum.HumanoidStateType.Jumping and Humanoid:GetState() ~= Enum.HumanoidStateType.Freefall then Humanoid.Jump = true end if follow and targetUser ~= "" then local t = Players:FindFirstChild(targetUser) if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart") then local tHRP = t.Character.HumanoidRootPart; if dir == "オービット" then orbAngle = orbAngle + math.rad(orbSpeed/10); HRP.CFrame = tHRP.CFrame * CFrame.Angles(0, orbAngle, 0) * CFrame.new(0, 0, followDist) else local offset = (dir=="前方" and Vector3.new(0,0,-followDist)) or (dir=="後方" and Vector3.new(0,0,followDist)) or (dir=="左" and Vector3.new(-followDist,0,0)) or (dir=="右" and Vector3.new(followDist,0,0)) or (dir=="上空" and Vector3.new(0,followDist,0)) or Vector3.new(0,0,0); HRP.CFrame = tHRP.CFrame * CFrame.new(offset) end end end end
     local cRet = retRgb and curRGB or retColor; FOVCircle.Visible = showFov; FOVCircle.Position = center; FOVCircle.Radius = fovRadius; FOVCircle.Color = retRgb and curRGB or fovColor; CenterDot.Visible = showDot; CenterDot.Position = center; CenterDot.Color = cRet; CenterDot.Radius = retDotSize; if showMyName then MyNameTag.Visible = true; MyNameTag.Text = LocalPlayer.DisplayName..".win"; MyNameTag.Size = myNameSize; MyNameTag.Position = center + Vector2.new(0, retGap+retSize+10); MyNameTag.Color = cRet end; if rotating then curAngle = curAngle + math.rad(rotSpeed) end; local finalSize = pulsing and (retSize + math.sin(tick()*5)*5) or retSize; for i, l in pairs(Lines) do l.Visible = showLines; if showLines then l.Thickness = retLineThick; local a = curAngle+math.rad((i-1)*90); local d = Vector2.new(math.cos(a), math.sin(a)); l.From = center+(d*retGap); l.To = center+(d*(retGap+finalSize)); l.Color = cRet end end
-    if aimbotOn or aimbotV2On or aimbotV3On then local target, minD = nil, math.huge; for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Humanoid") and p.Character.Humanoid.Health > 0 then if aimIgnoreTeam and p.Team == LocalPlayer.Team then continue end; local pt = (aimTargetPart == "Head" and p.Character:FindFirstChild("Head")) or p.Character:FindFirstChild("HumanoidRootPart"); if pt then local sP, onS = Camera:WorldToViewportPoint(pt.Position); local fD = (Vector2.new(sP.X, sP.Y) - center).Magnitude; local worldDist = (HRP.Position - pt.Position).Magnitude; if aimbotV3On then if worldDist < minD and isTargetVisible(pt, p.Character) then minD = worldDist; target = pt end else if onS and fD <= fovRadius and worldDist < minD then if not aimbotV2On or isTargetVisible(pt, p.Character) then minD = worldDist; target = pt end end end end end end if target then Camera.CFrame = Camera.CFrame:Lerp(CFrame.lookAt(Camera.CFrame.Position, target.Position), aimSensitivity) end end
+    
+    if aimbotOn or aimbotV2On or aimbotV3On then 
+        local target, minD = nil, math.huge
+        for _, p in ipairs(Players:GetPlayers()) do 
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Humanoid") and p.Character.Humanoid.Health > 0 then 
+                if aimIgnoreTeam and p.Team == LocalPlayer.Team then continue end
+                local pt = (aimTargetPart == "Head" and p.Character:FindFirstChild("Head")) or p.Character:FindFirstChild("HumanoidRootPart")
+                if pt then 
+                    local sP, onS = Camera:WorldToViewportPoint(pt.Position)
+                    local fD = (Vector2.new(sP.X, sP.Y) - center).Magnitude
+                    local worldDist = (HRP.Position - pt.Position).Magnitude
+                    if aimbotV3On then 
+                        if worldDist < minD and isTargetVisible(pt, p.Character) then 
+                            minD = worldDist
+                            target = pt 
+                        end 
+                    else 
+                        if onS and fD <= fovRadius and worldDist < minD then 
+                            if not aimbotV2On or isTargetVisible(pt, p.Character) then 
+                                minD = worldDist
+                                target = pt 
+                            end 
+                        end 
+                    end 
+                end 
+            end 
+        end 
+        if target then Camera.CFrame = Camera.CFrame:Lerp(CFrame.lookAt(Camera.CFrame.Position, target.Position), aimSensitivity) end 
+    end
 end)
 
-game.DescendantAdded:Connect(function(p) if instantInteractOn and p:IsA("ProximityPrompt") then p:SetAttribute("OriginalHold", p.HoldDuration); p.HoldDuration = 0 end end)
+workspace.DescendantAdded:Connect(function(p) if instantInteractOn and p:IsA("ProximityPrompt") then p:SetAttribute("OriginalHold", p.HoldDuration); p.HoldDuration = 0 end end)
 Players.PlayerRemoving:Connect(function(plr) if DrawingCache[plr] then DrawingCache[plr].Tracer:Remove(); DrawingCache[plr].Name:Remove(); DrawingCache[plr] = nil end end)
 RunService.Heartbeat:Connect(function() if physicsSpeedOn and Humanoid and HRP then Humanoid.WalkSpeed = speedVal; if Humanoid.MoveDirection.Magnitude > 0 then HRP.CFrame = HRP.CFrame + (Humanoid.MoveDirection * ((speedVal-16)/55)) end end if RTATimer.Running then local now = os.clock(); RTATimer.Time = RTATimer.Time + (now - RTATimer.LastUpdate); RTATimer.LastUpdate = now; local minutes = math.floor(RTATimer.Time / 60); local seconds = math.floor(RTATimer.Time % 60); local cents = math.floor((RTATimer.Time * 100) % 100); TimeLabel.Text = string.format("%02d:%02d.%02d", minutes, seconds, cents) end end)
 task.spawn(function() while task.wait(3) do local p = {}; for _, plr in pairs(Players:GetPlayers()) do if plr ~= LocalPlayer then table.insert(p, plr.DisplayName .. " (@" .. plr.Name .. ")") end end pcall(function() targetDropdown:Refresh(p, true); trollTargetSelect:Refresh(p, true) end) end end)
